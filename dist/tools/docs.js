@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { api, ApiError } from '../api.js';
+import { inferMimeType, MAX_UPLOAD_BYTES, resolveUploadPayload } from '../lib/upload.js';
 export function registerDocsTools(server) {
     // 1. List Docs (Tree)
     server.tool('list_docs', 'List the document tree (folders and files) for the authenticated user with strict tenant isolation. Only documentation belonging to the authenticated account is returned.', {
@@ -228,6 +229,128 @@ export function registerDocsTools(server) {
             return {
                 isError: true,
                 content: [{ type: 'text', text: `Failed to delete "${reqPath}": ${message}` }],
+            };
+        }
+    });
+    // 7. Upload Doc / Media File (up to 50 MB) via Presigned URL
+    server.tool('upload_doc', 'Upload any file, document, or media asset (images, videos, audio, PDFs, Office docs, archives, text, Markdown; up to 50 MB) into the authenticated user isolated documentation workspace.', {
+        path: z
+            .string()
+            .optional()
+            .describe('Destination relative path in the docs workspace (e.g. "architecture/diagram.png" or "notes.pdf"). Defaults to folder + filename if omitted'),
+        folder: z
+            .string()
+            .optional()
+            .describe('Optional folder prefix in docs workspace (e.g. "assets/2026") used when path is omitted'),
+        file_path: z
+            .string()
+            .optional()
+            .describe('Absolute or relative local file path on disk to upload'),
+        base64_data: z
+            .string()
+            .optional()
+            .describe('Base64-encoded file content to upload'),
+        content: z
+            .string()
+            .optional()
+            .describe('Raw UTF-8 text or Markdown content to upload as a document'),
+        filename: z
+            .string()
+            .optional()
+            .describe('Filename (required when using base64_data or content without path; optional override for file_path)'),
+        content_type: z
+            .string()
+            .optional()
+            .describe('Optional MIME type (auto-detected from extension if omitted)'),
+        visibility: z
+            .enum(['private', 'public'])
+            .optional()
+            .describe('Document visibility after upload: "private" (default) or "public"'),
+    }, async ({ path: targetPath, folder, file_path, base64_data, content, filename, content_type, visibility = 'private' }) => {
+        try {
+            const cleanTargetPath = targetPath?.replace(/^\/+|\/+$/g, '').trim() || '';
+            const cleanFolder = folder?.replace(/^\/+|\/+$/g, '').trim() || '';
+            const fallbackName = filename?.trim() || (cleanTargetPath ? cleanTargetPath.split('/').pop() : undefined);
+            const resolved = resolveUploadPayload({
+                file_path,
+                base64_data,
+                content,
+                filename: fallbackName,
+            });
+            if (resolved.buffer.length > MAX_UPLOAD_BYTES) {
+                return {
+                    isError: true,
+                    content: [{ type: 'text', text: `File exceeds the 50 MB upload limit (${resolved.buffer.length} bytes).` }],
+                };
+            }
+            const reqPath = cleanTargetPath
+                ? cleanTargetPath
+                : cleanFolder
+                    ? `${cleanFolder}/${resolved.filename}`
+                    : resolved.filename;
+            if (!reqPath) {
+                return {
+                    isError: true,
+                    content: [{ type: 'text', text: 'Destination path or filename is required.' }],
+                };
+            }
+            const mime = inferMimeType(reqPath, content_type);
+            // Step 1: Request presigned upload URL
+            const presignRes = (await api.post('/api/docs/files/presign', {
+                reqPath,
+                size: resolved.buffer.length,
+                contentType: mime,
+            }));
+            const finalContentType = presignRes.contentType || mime;
+            // Step 2: Upload bytes directly to storage via PUT
+            const uploadRes = await fetch(presignRes.uploadUrl, {
+                method: 'PUT',
+                headers: {
+                    'Content-Type': finalContentType,
+                },
+                body: new Uint8Array(resolved.buffer),
+            });
+            if (!uploadRes.ok) {
+                const uploadText = await uploadRes.text();
+                throw new Error(`Cloud storage upload failed (${uploadRes.status}): ${uploadText}`);
+            }
+            // Step 3: Optionally set public visibility
+            let shareResult = null;
+            if (visibility === 'public') {
+                shareResult = (await api.patch('/api/docs/files/visibility', {
+                    reqPath: presignRes.path || reqPath,
+                    visibility: 'public',
+                }));
+            }
+            const storedPath = presignRes.path || reqPath;
+            const encodedFilePath = storedPath
+                .split('/')
+                .map((seg) => encodeURIComponent(seg))
+                .join('/');
+            return {
+                content: [
+                    {
+                        type: 'text',
+                        text: JSON.stringify({
+                            success: true,
+                            path: storedPath,
+                            key: presignRes.key,
+                            content_type: finalContentType,
+                            size_bytes: resolved.buffer.length,
+                            visibility: shareResult?.visibility || visibility,
+                            file_url: `/api/docs/file/${encodedFilePath}`,
+                            share_id: shareResult?.shareId || null,
+                            public_url: shareResult?.publicUrl || null,
+                        }, null, 2),
+                    },
+                ],
+            };
+        }
+        catch (err) {
+            const message = err instanceof ApiError ? err.message : String(err?.message || err);
+            return {
+                isError: true,
+                content: [{ type: 'text', text: `Failed to upload document: ${message}` }],
             };
         }
     });

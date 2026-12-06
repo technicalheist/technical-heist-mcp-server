@@ -10,7 +10,7 @@ Model Context Protocol (MCP) server providing programmatic access to the **Techn
   - Headless **API Key** authentication via `TECHNICALHEIST_API_KEY` (0 popups, 0 prompts, sub-second startup).
   - Interactive Browser OAuth loopback and direct email/password login tools.
   - Automatic token generation and refresh.
-- **Tenant-Isolated Documentation (Docs)**: Full CRUD document tree and content management with strict user-level isolation (`list_docs`, `get_doc`, `create_doc`, `update_doc`, `rename_doc`, `delete_doc`). Documents are strictly scoped to the authenticated account's private storage path (`docs/<user_email>/`).
+- **Tenant-Isolated Documentation (Docs)**: Full CRUD document tree, 50 MB file/media upload, and content management with strict user-level isolation (`list_docs`, `get_doc`, `create_doc`, `upload_doc`, `update_doc`, `rename_doc`, `delete_doc`). Documents are strictly scoped to the authenticated account's private storage path (`docs/<user_email>/`).
 - **Blog Content Management & Media Uploads**: Complete authoring suite (`list_blog_articles`, `get_blog_article`, `create_blog_article`, `update_blog_article`, `delete_blog_article`, `list_blog_categories`, `list_blog_tags`) combined with automated photo/document attachments (`upload_blog_media`, `list_blog_media`, `delete_blog_media`).
 - **Encrypted Notes Vault**: Transparent client-side notes operations with server-side AES-256 encryption (`list_notes`, `get_note`, `create_note`, `update_note`, `delete_note`).
 - **Tasks & Todos**: Priority, status, and category-aware task management (`list_tasks`, `get_task`, `create_task`, `update_task`, `delete_task`).
@@ -66,7 +66,7 @@ Or using `npx`:
 }
 ```
 
-## Available Tools (33 Tools)
+## Available Tools (34 Tools)
 
 ### Authentication
 - `login(api_key?, email?, password?)`: Authenticate and store access token.
@@ -77,6 +77,7 @@ Or using `npx`:
 - `list_docs(subfolder?)`: List document and directory hierarchy scoped strictly to authenticated user's workspace.
 - `get_doc(path, raw?)`: Read document text or Markdown content by relative path.
 - `create_doc(path, type?, content?)`: Create a new file or folder with optional initial content.
+- `upload_doc(path?, folder?, file_path?, base64_data?, content?, filename?, content_type?, visibility?)`: Upload any file or media asset (images, videos, audio, PDFs, Office docs, archives, text, Markdown; up to 50 MB) to the user's docs workspace via presigned upload URL.
 - `update_doc(path, content)`: Overwrite or update document content.
 - `rename_doc(old_path, new_path)`: Move or rename a file or folder.
 - `delete_doc(path)`: Delete a document or entire directory tree.

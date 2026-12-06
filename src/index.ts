@@ -12,7 +12,7 @@ import { registerDocsTools } from './tools/docs.js';
 async function main() {
   const server = new McpServer({
     name: 'technical-heist',
-    version: '1.0.4',
+    version: '1.0.5',
   });
 
   // Register available tools

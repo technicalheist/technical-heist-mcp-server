@@ -1,30 +1,6 @@
 import { z } from 'zod';
-import fs from 'fs';
-import path from 'path';
 import { api, ApiError } from '../api.js';
-const EXT_TO_MIME = {
-    png: 'image/png',
-    jpg: 'image/jpeg',
-    jpeg: 'image/jpeg',
-    webp: 'image/webp',
-    gif: 'image/gif',
-    avif: 'image/avif',
-    svg: 'image/svg+xml',
-    pdf: 'application/pdf',
-    doc: 'application/msword',
-    docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-    txt: 'text/plain',
-    json: 'application/json',
-    md: 'text/markdown',
-    markdown: 'text/markdown',
-    zip: 'application/zip',
-};
-function inferMimeType(filename, explicitMime) {
-    if (explicitMime)
-        return explicitMime;
-    const ext = path.extname(filename).toLowerCase().replace(/^\./, '');
-    return EXT_TO_MIME[ext] || 'application/octet-stream';
-}
+import { inferMimeType, resolveUploadPayload } from '../lib/upload.js';
 export function registerBlogTools(server) {
     // 1. List Blog Articles
     server.tool('list_blog_articles', 'List blog articles from Technical Heist with pagination, status filtering (published/draft), and optional keyword search', {
@@ -252,46 +228,14 @@ export function registerBlogTools(server) {
             .describe('Optional alt text for images, or descriptive title for documentation attachments'),
     }, async ({ file_path, base64_data, content, filename, content_type, alt }) => {
         try {
-            let buffer;
-            let finalFilename = filename;
-            if (file_path) {
-                const resolvedPath = path.isAbsolute(file_path) ? file_path : path.resolve(process.cwd(), file_path);
-                if (!fs.existsSync(resolvedPath)) {
-                    return {
-                        isError: true,
-                        content: [{ type: 'text', text: `File not found at path: ${resolvedPath}` }],
-                    };
-                }
-                buffer = fs.readFileSync(resolvedPath);
-                if (!finalFilename) {
-                    finalFilename = path.basename(resolvedPath);
-                }
-            }
-            else if (base64_data) {
-                if (!finalFilename) {
-                    return {
-                        isError: true,
-                        content: [{ type: 'text', text: 'filename is required when using base64_data.' }],
-                    };
-                }
-                const cleanBase64 = base64_data.replace(/^data:[^;]+;base64,/, '');
-                buffer = Buffer.from(cleanBase64, 'base64');
-            }
-            else if (content !== undefined) {
-                if (!finalFilename) {
-                    return {
-                        isError: true,
-                        content: [{ type: 'text', text: 'filename is required when using content.' }],
-                    };
-                }
-                buffer = Buffer.from(content, 'utf-8');
-            }
-            else {
-                return {
-                    isError: true,
-                    content: [{ type: 'text', text: 'Either file_path, base64_data, or content must be provided to upload media.' }],
-                };
-            }
+            const resolved = resolveUploadPayload({
+                file_path,
+                base64_data,
+                content,
+                filename,
+            });
+            const buffer = resolved.buffer;
+            const finalFilename = resolved.filename;
             const mime = inferMimeType(finalFilename, content_type);
             // Step 1: Request presigned upload URL from Technical Heist backend
             const presignRes = (await api.post('/api/blog/media/presign', {
