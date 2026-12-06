@@ -1,7 +1,7 @@
 {
   "name": "@technicalheist/technical-heist-mcp-server",
-  "version": "1.0.6",
-  "description": "Technical Heist MCP server for authentication, vault notes, 2FA authenticator, blog management with media uploads, tasks, and tenant-isolated docs",
+  "version": "1.0.7",
+  "description": "Technical Heist MCP server for authentication, vault notes, 2FA authenticator, blog management with media uploads, tasks, finance wallets/transactions, admin user management, and tenant-isolated docs",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "type": "module",

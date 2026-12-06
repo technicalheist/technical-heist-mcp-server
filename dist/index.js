@@ -8,10 +8,11 @@ import { registerAuthenticatorTools } from './tools/authenticator.js';
 import { registerBlogTools } from './tools/blog.js';
 import { registerDocsTools } from './tools/docs.js';
 import { registerUsersTools } from './tools/users.js';
+import { registerFinanceTools } from './tools/finance.js';
 async function main() {
     const server = new McpServer({
         name: 'technical-heist',
-        version: '1.0.6',
+        version: '1.0.7',
     });
     // Register available tools
     registerAuthTools(server);
@@ -21,6 +22,7 @@ async function main() {
     registerBlogTools(server);
     registerDocsTools(server);
     registerUsersTools(server);
+    registerFinanceTools(server);
     const transport = new StdioServerTransport();
     await server.connect(transport);
     console.error('[technical-heist-mcp-server] Server running on stdio');

@@ -16,13 +16,14 @@ Model Context Protocol (MCP) server providing programmatic access to the **Techn
 - **Tasks & Todos**: Priority, status, and category-aware task management (`list_tasks`, `get_task`, `create_task`, `update_task`, `delete_task`).
 - **2FA Authenticator (TOTP)**: Secure 2FA token generation with live 6-digit codes and expiration countdowns (`list_authenticator_accounts`, `get_totp_code`, `create_authenticator_account`, `delete_authenticator_account`).
 - **Admin User Management (Admin Role Required)**: Detect admin access and manage user accounts (`list_users`, `get_user`, `update_user`, `delete_user`, `batch_delete_users`, `purge_non_admin_users`, `send_user_email`, `send_user_password_reset`). Automatically returns a clear access-denied error if signed in as a non-admin user.
+- **Finance Accounts & Transactions**: Track wallets, balances, and income/expense transactions with encrypted descriptions (`get_finance_summary`, `create_finance_account`, `update_finance_account`, `delete_finance_account`, `list_finance_transactions`, `create_finance_transaction`, `update_finance_transaction`, `delete_finance_transaction`).
 
 ## Security & Privacy Scope
 
 By design, this MCP server enforces strict boundaries regarding sensitive user data:
-- **Included**: Authenticated user session management, **Tenant-Isolated Documentation**, **Encrypted Notes**, **Tasks/Todos**, **2FA Authenticator (TOTP)**, and **Blog Management with Media Uploads**.
+- **Included**: Authenticated user session management, **Tenant-Isolated Documentation**, **Encrypted Notes**, **Tasks/Todos**, **2FA Authenticator (TOTP)**, **Blog Management with Media Uploads**, **Finance Accounts & Transactions**, and **Admin User Management (admin role only)**.
 - **Tenant Isolation Policy**: Documentation and media are strictly isolated per authenticated user identity. Cross-tenant folder or file traversal (`..`) is blocked.
-- **Excluded by Policy**: **Passwords Vault** and **Financial Accounts & Transactions** remain deliberately excluded from AI agent tools for user security.
+- **Excluded by Policy**: **Passwords Vault** and **Secrets Vault** remain deliberately excluded from AI agent tools for user security.
 
 ## Running with MCP Clients (Headless with API Key)
 
@@ -67,7 +68,7 @@ Or using `npx`:
 }
 ```
 
-## Available Tools (42 Tools)
+## Available Tools (50 Tools)
 
 ### Authentication
 - `login(api_key?, email?, password?)`: Authenticate and store access token.
@@ -124,6 +125,16 @@ Or using `npx`:
 - `purge_non_admin_users(dry_run?)`: Preview (`dry_run: true`) or hard-delete all non-admin accounts while preserving admins.
 - `send_user_email(id, subject, message)`: Send an email directly to a user.
 - `send_user_password_reset(id)`: Send a 1-hour password reset email link to a user.
+
+### Finance (Wallets & Transactions)
+- `get_finance_summary()`: List all wallets/accounts with income, expenses, balances, and per-currency totals.
+- `create_finance_account(name, type?, currency?)`: Create a new finance wallet/account.
+- `update_finance_account(id, name?, type?, currency?)`: Edit a finance wallet's name, type, or currency.
+- `delete_finance_account(id)`: Permanently delete a wallet/account and its transactions.
+- `list_finance_transactions(account_id, type?, category?, search?, limit?)`: List transactions (with decrypted descriptions) for a wallet.
+- `create_finance_transaction(account_id, type, amount, category, date?, description?)`: Record a new income or expense transaction.
+- `update_finance_transaction(id, type?, amount?, category?, date?, description?)`: Edit an existing transaction.
+- `delete_finance_transaction(id)`: Permanently delete a transaction.
 
 ## Local Development & Build
 
