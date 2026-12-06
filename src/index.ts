@@ -8,11 +8,12 @@ import { registerTasksTools } from './tools/tasks.js';
 import { registerAuthenticatorTools } from './tools/authenticator.js';
 import { registerBlogTools } from './tools/blog.js';
 import { registerDocsTools } from './tools/docs.js';
+import { registerUsersTools } from './tools/users.js';
 
 async function main() {
   const server = new McpServer({
     name: 'technical-heist',
-    version: '1.0.5',
+    version: '1.0.6',
   });
 
   // Register available tools
@@ -22,6 +23,7 @@ async function main() {
   registerAuthenticatorTools(server);
   registerBlogTools(server);
   registerDocsTools(server);
+  registerUsersTools(server);
 
   const transport = new StdioServerTransport();
   await server.connect(transport);

@@ -15,6 +15,7 @@ Model Context Protocol (MCP) server providing programmatic access to the **Techn
 - **Encrypted Notes Vault**: Transparent client-side notes operations with server-side AES-256 encryption (`list_notes`, `get_note`, `create_note`, `update_note`, `delete_note`).
 - **Tasks & Todos**: Priority, status, and category-aware task management (`list_tasks`, `get_task`, `create_task`, `update_task`, `delete_task`).
 - **2FA Authenticator (TOTP)**: Secure 2FA token generation with live 6-digit codes and expiration countdowns (`list_authenticator_accounts`, `get_totp_code`, `create_authenticator_account`, `delete_authenticator_account`).
+- **Admin User Management (Admin Role Required)**: Detect admin access and manage user accounts (`list_users`, `get_user`, `update_user`, `delete_user`, `batch_delete_users`, `purge_non_admin_users`, `send_user_email`, `send_user_password_reset`). Automatically returns a clear access-denied error if signed in as a non-admin user.
 
 ## Security & Privacy Scope
 
@@ -66,7 +67,7 @@ Or using `npx`:
 }
 ```
 
-## Available Tools (34 Tools)
+## Available Tools (42 Tools)
 
 ### Authentication
 - `login(api_key?, email?, password?)`: Authenticate and store access token.
@@ -113,6 +114,16 @@ Or using `npx`:
 - `get_totp_code(id_or_service)`: Generate instant live 6-digit TOTP code for a service (e.g. "GitHub", "AWS").
 - `create_authenticator_account(service_name, account_name, secret)`: Add new 2FA Base32 secret.
 - `delete_authenticator_account(id)`: Remove 2FA secret from vault.
+
+### Admin User Management (Admin Role Required)
+- `list_users(search?, role?, status?, page?, limit?)`: List user accounts with filtering and pagination.
+- `get_user(id)`: Retrieve user profile details and vault record statistics.
+- `update_user(id, role?, is_verified?, is_active?)`: Update role (`admin`/`user`), verification, or active/blocked state.
+- `delete_user(id)`: Permanently delete a single user account and their vault data.
+- `batch_delete_users(ids)`: Permanently hard-delete multiple selected accounts by IDs.
+- `purge_non_admin_users(dry_run?)`: Preview (`dry_run: true`) or hard-delete all non-admin accounts while preserving admins.
+- `send_user_email(id, subject, message)`: Send an email directly to a user.
+- `send_user_password_reset(id)`: Send a 1-hour password reset email link to a user.
 
 ## Local Development & Build
 
