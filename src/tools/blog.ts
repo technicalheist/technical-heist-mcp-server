@@ -494,6 +494,38 @@ export function registerBlogTools(server: McpServer): void {
     }
   );
 
+  // 9b. Create Blog Category
+  server.tool(
+    'create_blog_category',
+    'Create a new blog category in Technical Heist',
+    {
+      name: z.string().min(1).max(100).describe('Category name (e.g. "Technical Heist Docs")'),
+      description: z.string().max(500).optional().describe('Optional category description'),
+    },
+    async ({ name, description }) => {
+      try {
+        const created = await api.post('/api/blog/admin/categories', {
+          name: name.trim(),
+          ...(description ? { description: description.trim() } : {}),
+        });
+        return {
+          content: [
+            {
+              type: 'text',
+              text: `Blog category created successfully!\n\n${JSON.stringify(created, null, 2)}`,
+            },
+          ],
+        };
+      } catch (err: any) {
+        const message = err instanceof ApiError ? err.message : String(err?.message || err);
+        return {
+          isError: true,
+          content: [{ type: 'text', text: `Failed to create blog category: ${message}` }],
+        };
+      }
+    }
+  );
+
   // 10. List Blog Tags
   server.tool(
     'list_blog_tags',

@@ -12,7 +12,7 @@ import { registerFinanceTools } from './tools/finance.js';
 async function main() {
     const server = new McpServer({
         name: 'technical-heist',
-        version: '1.0.7',
+        version: '1.0.8',
     });
     // Register available tools
     registerAuthTools(server);

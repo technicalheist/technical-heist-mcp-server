@@ -11,7 +11,7 @@ Model Context Protocol (MCP) server providing programmatic access to the **Techn
   - Interactive Browser OAuth loopback and direct email/password login tools.
   - Automatic token generation and refresh.
 - **Tenant-Isolated Documentation (Docs)**: Full CRUD document tree, 50 MB file/media upload, and content management with strict user-level isolation (`list_docs`, `get_doc`, `create_doc`, `upload_doc`, `update_doc`, `rename_doc`, `delete_doc`). Documents are strictly scoped to the authenticated account's private storage path (`docs/<user_email>/`).
-- **Blog Content Management & Media Uploads**: Complete authoring suite (`list_blog_articles`, `get_blog_article`, `create_blog_article`, `update_blog_article`, `delete_blog_article`, `list_blog_categories`, `list_blog_tags`) combined with automated photo/document attachments (`upload_blog_media`, `list_blog_media`, `delete_blog_media`).
+- **Blog Content Management & Media Uploads**: Complete authoring suite (`list_blog_articles`, `get_blog_article`, `create_blog_article`, `update_blog_article`, `delete_blog_article`, `list_blog_categories`, `create_blog_category`, `list_blog_tags`) combined with automated photo/document attachments (`upload_blog_media`, `list_blog_media`, `delete_blog_media`).
 - **Encrypted Notes Vault**: Transparent client-side notes operations with server-side AES-256 encryption (`list_notes`, `get_note`, `create_note`, `update_note`, `delete_note`).
 - **Tasks & Todos**: Priority, status, and category-aware task management (`list_tasks`, `get_task`, `create_task`, `update_task`, `delete_task`).
 - **2FA Authenticator (TOTP)**: Secure 2FA token generation with live 6-digit codes and expiration countdowns (`list_authenticator_accounts`, `get_totp_code`, `create_authenticator_account`, `delete_authenticator_account`).
@@ -68,7 +68,7 @@ Or using `npx`:
 }
 ```
 
-## Available Tools (50 Tools)
+## Available Tools (51 Tools)
 
 ### Authentication
 - `login(api_key?, email?, password?)`: Authenticate and store access token.
@@ -94,6 +94,7 @@ Or using `npx`:
 - `list_blog_media()`: List all media assets and attachments in library.
 - `delete_blog_media(id)`: Permanently delete an uploaded media asset.
 - `list_blog_categories()`: Discover categories for tagging articles.
+- `create_blog_category(name, description?)`: Create a new blog category.
 - `list_blog_tags()`: Discover tags for labeling articles.
 
 ### Notes Vault
