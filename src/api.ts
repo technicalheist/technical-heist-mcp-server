@@ -53,8 +53,9 @@ export async function requestRaw(
   const { authenticated = true, allowRetry = true, headers = {} } = options;
 
   const url = `${baseUrl.replace(/\/+$/, '')}${path.startsWith('/') ? '' : '/'}${path}`;
+  const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
   const reqHeaders: Record<string, string> = {
-    'Content-Type': 'application/json',
+    ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
     ...headers,
   };
 
@@ -86,7 +87,7 @@ export async function requestRaw(
   };
 
   if (body !== undefined && method !== 'GET' && method !== 'HEAD') {
-    fetchOptions.body = typeof body === 'string' ? body : JSON.stringify(body);
+    fetchOptions.body = isFormData || typeof body === 'string' ? body : JSON.stringify(body);
   }
 
   const response = await fetch(url, fetchOptions);

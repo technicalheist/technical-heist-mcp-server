@@ -2,7 +2,7 @@
 
 [![Publish to GitHub Packages](https://github.com/technicalheist/technical-heist-mcp-server/actions/workflows/publish.yml/badge.svg)](https://github.com/technicalheist/technical-heist-mcp-server/actions/workflows/publish.yml)
 
-Model Context Protocol (MCP) server providing programmatic access to the **Technical Heist** platform: encrypted notes, tasks/todos, 2FA authenticator (TOTP), blog management with media uploads, and tenant-isolated documentation.
+Model Context Protocol (MCP) server providing programmatic access to the **Technical Heist** platform: encrypted passwords, bots with Bot API and webhooks, encrypted notes, tasks/todos, 2FA authenticator (TOTP), blog management with media uploads, finance, and tenant-isolated documentation.
 
 ## Features
 
@@ -17,13 +17,15 @@ Model Context Protocol (MCP) server providing programmatic access to the **Techn
 - **2FA Authenticator (TOTP)**: Secure 2FA token generation with live 6-digit codes and expiration countdowns (`list_authenticator_accounts`, `get_totp_code`, `create_authenticator_account`, `delete_authenticator_account`).
 - **Admin User Management (Admin Role Required)**: Detect admin access and manage user accounts (`list_users`, `get_user`, `update_user`, `delete_user`, `batch_delete_users`, `purge_non_admin_users`, `send_user_email`, `send_user_password_reset`). Automatically returns a clear access-denied error if signed in as a non-admin user.
 - **Finance Accounts & Transactions**: Track wallets, balances, and income/expense transactions with encrypted descriptions (`get_finance_summary`, `create_finance_account`, `update_finance_account`, `delete_finance_account`, `list_finance_transactions`, `create_finance_transaction`, `update_finance_transaction`, `delete_finance_transaction`).
+- **Passwords Vault**: Full password manager CRUD with searchable listing and CSV import/export (`list_passwords`, `get_password`, `create_password`, `update_password`, `delete_password`, `export_passwords`, `import_passwords`). Passwords are encrypted server-side and returned decrypted only to the authenticated vault owner.
+- **Bots & Bot API**: Full bot management and messaging by bot name, @handle, or ID (`list_bots`, `get_bot`, `create_bot`, `update_bot`, `delete_bot`, `get_bot_endpoints`, `set_bot_webhook`, `delete_bot_webhook`, `test_bot_webhook`, `regenerate_bot_token`, `send_bot_message`, `list_bot_messages`, `delete_bot_message`, `clear_bot_messages`). Send messages directly to any bot by name, configure AI auto-replies, and retrieve all Bot API endpoint URLs, incoming webhook URLs, and outgoing webhook URLs.
 
 ## Security & Privacy Scope
 
 By design, this MCP server enforces strict boundaries regarding sensitive user data:
-- **Included**: Authenticated user session management, **Tenant-Isolated Documentation**, **Encrypted Notes**, **Tasks/Todos**, **2FA Authenticator (TOTP)**, **Blog Management with Media Uploads**, **Finance Accounts & Transactions**, and **Admin User Management (admin role only)**.
-- **Tenant Isolation Policy**: Documentation and media are strictly isolated per authenticated user identity. Cross-tenant folder or file traversal (`..`) is blocked.
-- **Excluded by Policy**: **Passwords Vault** and **Secrets Vault** remain deliberately excluded from AI agent tools for user security.
+- **Included**: Authenticated user session management, **Encrypted Passwords Vault**, **Bots & Bot API**, **Tenant-Isolated Documentation**, **Encrypted Notes**, **Tasks/Todos**, **2FA Authenticator (TOTP)**, **Blog Management with Media Uploads**, **Finance Accounts & Transactions**, and **Admin User Management (admin role only)**.
+- **Tenant Isolation Policy**: Passwords, bots, documentation, and media are strictly isolated per authenticated user identity. Cross-tenant folder or file traversal (`..`) is blocked.
+- **Excluded by Policy**: **Secrets Vault** remains deliberately excluded from AI agent tools for user security.
 
 ## Running with MCP Clients (Headless with API Key)
 
@@ -68,7 +70,7 @@ Or using `npx`:
 }
 ```
 
-## Available Tools (51 Tools)
+## Available Tools (72 Tools)
 
 ### Authentication
 - `login(api_key?, email?, password?)`: Authenticate and store access token.
@@ -136,6 +138,32 @@ Or using `npx`:
 - `create_finance_transaction(account_id, type, amount, category, date?, description?)`: Record a new income or expense transaction.
 - `update_finance_transaction(id, type?, amount?, category?, date?, description?)`: Edit an existing transaction.
 - `delete_finance_transaction(id)`: Permanently delete a transaction.
+
+### Passwords Vault
+- `list_passwords(search?)`: List all stored passwords with optional search across website URL, username, and remarks.
+- `get_password(id)`: Retrieve a single password entry with its decrypted password by ID.
+- `create_password(password, website_url?, username?, remarks?)`: Save a new encrypted password entry.
+- `update_password(id, website_url?, username?, password?, remarks?)`: Update an existing password entry.
+- `delete_password(id)`: Permanently delete a password entry by ID.
+- `export_passwords()`: Export all password entries as CSV text.
+- `import_passwords(file_path?, content?, base64_data?, filename?)`: Import password entries from a CSV file or raw CSV content.
+
+### Bots & Bot API
+All bot tools accept a bot ID, `@handle`, or bot name (case-insensitive exact match, with unique partial-name fallback), so you can send a message by simply naming the bot.
+- `list_bots(search?)`: List bots with optional search across name, handle, and description.
+- `get_bot(bot, include_token?)`: Retrieve a bot's settings, AI configuration, webhook URL, and stats.
+- `create_bot(name, handle?, description?, avatar_color?, ai_enabled?, ai_provider?, ai_model?, ai_base_url?, ai_api_key?, ai_system_prompt?, webhook_url?)`: Create a bot and return its Bot API token and endpoint URLs.
+- `update_bot(bot, name?, handle?, description?, avatar_color?, ai_enabled?, ai_provider?, ai_model?, ai_base_url?, ai_api_key?, clear_ai_api_key?, ai_system_prompt?, webhook_url?)`: Edit a bot's details, AI settings, or webhook URL.
+- `delete_bot(bot)`: Permanently delete a bot and its conversation history.
+- `get_bot_endpoints(bot)`: Retrieve all Bot API endpoint URLs (sendMessage, reply, getUpdates, getMe, getWebhookInfo, setWebhook, deleteWebhook), the incoming header-auth webhook URL, the outgoing webhook URL, and auth headers.
+- `set_bot_webhook(bot, webhook_url)`: Set or update a bot's outgoing webhook URL.
+- `delete_bot_webhook(bot)`: Remove a bot's outgoing webhook URL.
+- `test_bot_webhook(bot, webhook_url?)`: Send a test webhook event and return status, latency, and response preview.
+- `regenerate_bot_token(bot)`: Rotate and revoke the bot's API token, returning the new token and endpoint URLs.
+- `send_bot_message(bot, message, kind?, reply_to_message_id?, as_bot?, ask_ai?, metadata?)`: Send a message to any bot by name, @handle, or ID; returns the saved message, optional AI reply, and bot state.
+- `list_bot_messages(bot, limit?, after?, thread_of?, mark_read?)`: List messages in a bot conversation with pagination, timestamp cursor, thread, and mark-read filters.
+- `delete_bot_message(bot, message_id)`: Delete a single message from a bot conversation.
+- `clear_bot_messages(bot)`: Clear a bot's entire conversation history.
 
 ## Local Development & Build
 

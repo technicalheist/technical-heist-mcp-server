@@ -35,8 +35,9 @@ export async function authenticateWithApiKey(apiKey) {
 export async function requestRaw(baseUrl, path, method = 'GET', body, options = {}) {
     const { authenticated = true, allowRetry = true, headers = {} } = options;
     const url = `${baseUrl.replace(/\/+$/, '')}${path.startsWith('/') ? '' : '/'}${path}`;
+    const isFormData = typeof FormData !== 'undefined' && body instanceof FormData;
     const reqHeaders = {
-        'Content-Type': 'application/json',
+        ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
         ...headers,
     };
     if (authenticated) {
@@ -61,7 +62,7 @@ export async function requestRaw(baseUrl, path, method = 'GET', body, options = 
         headers: reqHeaders,
     };
     if (body !== undefined && method !== 'GET' && method !== 'HEAD') {
-        fetchOptions.body = typeof body === 'string' ? body : JSON.stringify(body);
+        fetchOptions.body = isFormData || typeof body === 'string' ? body : JSON.stringify(body);
     }
     const response = await fetch(url, fetchOptions);
     const text = await response.text();
